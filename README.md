@@ -3,14 +3,13 @@
 A pastel pink, glassy Spotify theme inspired by Apple's Liquid Glass look, with a 3D Cover Flow view.
 
 ![Cover Flow](screenshots/coverflow.png)
-![Home](screenshots/home.png)
 
 ## Features
 
 - Frosted glass panels, floating pill-shaped player and Safari-style search bar
 - Pastel pink color scheme, plus a dark glass scheme
 - Animated background that picks up the color of the current album cover
-- Cover Flow (Ctrl+Shift+F or the top bar button)
+- Cover Flow (Ctrl+Shift+F or the round button next to Home)
   - Tabs for your queue, playlists and saved albums
   - Scroll, drag or use the arrow keys to browse, Enter or click to play
 - Liquid buttons that grow, glow and bounce
@@ -42,14 +41,6 @@ spicetify apply
 
 - Tested with Spicetify 2.46 on the Spotify desktop app for Windows (December 2026).
 - Spotify updates sometimes rename its interface. If something stops looking right, run `spicetify update` and `spicetify apply`, or open an issue.
-
----
-
-## En español
-
-Tema rosa pastel con efecto de vidrio para Spotify, inspirado en el estilo Liquid Glass de Apple, con una vista Cover Flow en 3D.
-
-Para instalarlo, copia la carpeta `LiquidGlass` en `%APPDATA%\spicetify\Themes` y corre los comandos de arriba. El Cover Flow se abre con Ctrl+Shift+F.
 
 ## License
 
