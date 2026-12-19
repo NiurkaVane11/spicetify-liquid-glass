@@ -198,7 +198,7 @@
       empty.style.display = "block";
       stage.innerHTML = "";
       state.items = mode === "playlists" ? await loadPlaylists() : await loadAlbums();
-      state.index = 0;
+      state.index = Math.min(3, Math.max(0, state.items.length - 1));
     }
     render();
   }
@@ -321,14 +321,16 @@
     if (isOpen()) playBtn.innerHTML = isPlaying() ? ICON.pause : ICON.play;
   });
 
-  // ---------- Boton para abrirlo ----------
+  // ---------- Boton para abrirlo (junto a Inicio, siempre visible) ----------
   const addButton = () => {
-    try { if (S.Topbar && S.Topbar.Button) { new S.Topbar.Button("Cover Flow", ICON.flow, toggle); return; } } catch (e) {}
-    const nav = document.querySelector(".main-globalNav-historyButtons, .Root__globalNav");
-    if (!nav) { setTimeout(addButton, 500); return; }
+    if (document.getElementById("lg-cf-btn")) return;
+    const home = document.querySelector('[data-testid="home-button"], button[aria-label="Home"], button[aria-label="Inicio"]');
     const b = document.createElement("button");
     b.id = "lg-cf-btn"; b.title = "Cover Flow (Ctrl+Shift+F)"; b.innerHTML = ICON.flow; b.onclick = toggle;
-    nav.prepend(b);
+    if (home && home.parentElement) { home.parentElement.insertBefore(b, home); return; }
+    const nav = document.querySelector(".main-globalNav-historyButtons, .Root__globalNav");
+    if (nav) nav.prepend(b);
   };
   addButton();
+  setInterval(addButton, 2000);
 })();

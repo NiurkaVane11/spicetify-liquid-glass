@@ -297,3 +297,5 @@ body.lg-playing #lg-eq i:nth-child(5) { animation-delay: -0.7s; animation-durati
   background: rgba(255, 255, 255, 0.75); opacity: 0; transition: opacity 0.25s ease;
 }
 .lg-cf-card.center:hover .lg-cf-hint { opacity: 1; }
+
+#lg-cf-btn { width: 48px !important; height: 48px !important; margin-right: 8px; background: rgba(255,255,255,0.55) !important; color: #4b2142 !important; }
