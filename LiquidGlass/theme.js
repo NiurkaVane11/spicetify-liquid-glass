@@ -43,11 +43,11 @@
       uri: ct.uri || t.uri || ""
     };
   };
-  const currentItem = () => {
+  const currentItem = () => { try {
     const d = S.Player.data || {};
     return d.item || d.track || (S.Queue && S.Queue.track) || null;
-  };
-  const isPlaying = () => !!(S.Player.isPlaying && S.Player.isPlaying());
+  } catch (e) { return null; } };
+  const isPlaying = () => { try { return !!(S.Player.isPlaying && S.Player.isPlaying()); } catch (e) { return false; } };
 
   // ---------- Fondo animado + color de portada ----------
   const grad = document.createElement("div");
@@ -321,16 +321,26 @@
     if (isOpen()) playBtn.innerHTML = isPlaying() ? ICON.pause : ICON.play;
   });
 
-  // ---------- Boton para abrirlo (junto a Inicio, siempre visible) ----------
-  const addButton = () => {
-    if (document.getElementById("lg-cf-btn")) return;
-    const home = document.querySelector('[data-testid="home-button"], button[aria-label="Home"], button[aria-label="Inicio"]');
-    const b = document.createElement("button");
-    b.id = "lg-cf-btn"; b.title = "Cover Flow (Ctrl+Shift+F)"; b.innerHTML = ICON.flow; b.onclick = toggle;
-    if (home && home.parentElement) { home.parentElement.insertBefore(b, home); return; }
-    const nav = document.querySelector(".main-globalNav-historyButtons, .Root__globalNav");
-    if (nav) nav.prepend(b);
+  // ---------- Boton para abrirlo: flotante, fuera de React ----------
+  const btn = document.createElement("button");
+  btn.id = "lg-cf-btn"; btn.title = "Cover Flow (Ctrl+Shift+F)"; btn.innerHTML = ICON.flow; btn.onclick = toggle;
+  document.body.appendChild(btn);
+  const placeBtn = () => {
+    if (!document.body.contains(btn)) document.body.appendChild(btn);
+    const home = document.querySelector('button[aria-label="Home"], button[aria-label="Inicio"], [data-testid="home-button"]');
+    if (home) {
+      const r = home.getBoundingClientRect();
+      if (r.width) {
+        btn.style.left = (r.left - r.width - 10) + "px";
+        btn.style.top = r.top + "px";
+        btn.style.width = r.width + "px";
+        btn.style.height = r.height + "px";
+        return;
+      }
+    }
+    btn.style.left = "16px"; btn.style.top = "auto"; btn.style.bottom = "130px";
   };
-  addButton();
-  setInterval(addButton, 2000);
+  placeBtn();
+  setInterval(placeBtn, 1000);
+  window.addEventListener("resize", placeBtn);
 })();

@@ -299,3 +299,6 @@ body.lg-playing #lg-eq i:nth-child(5) { animation-delay: -0.7s; animation-durati
 .lg-cf-card.center:hover .lg-cf-hint { opacity: 1; }
 
 #lg-cf-btn { width: 48px !important; height: 48px !important; margin-right: 8px; background: rgba(255,255,255,0.55) !important; color: #4b2142 !important; }
+
+#lg-cf-btn { position: fixed !important; z-index: 9000; margin: 0 !important; border-radius: 50% !important; border: 1px solid rgba(255,255,255,0.8) !important; background: rgba(255,255,255,0.6) !important; color: #4b2142 !important; backdrop-filter: blur(20px); display: flex !important; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(232,96,159,0.3); -webkit-app-region: no-drag; }
+#lg-coverflow.open ~ #lg-cf-btn { display: none !important; }
