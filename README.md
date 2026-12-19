@@ -10,7 +10,8 @@ A pastel pink, glassy Spotify theme inspired by Apple's Liquid Glass look, with 
 - Pastel pink color scheme, plus a dark glass scheme
 - Animated background that picks up the color of the current album cover
 - Cover Flow (Ctrl+Shift+F or the round button next to Home)
-  - Tabs for your queue, playlists and saved albums
+  - Tabs for your queue, playlists, saved albums and similar songs
+  - Similar songs come from Deezer's free API (no key needed), with Mix, Familiar, Discover, Popular and Deep cuts filters
   - Scroll, drag or use the arrow keys to browse, Enter or click to play
 - Liquid buttons that grow, glow and bounce
 - Animated pink equalizer next to the current song

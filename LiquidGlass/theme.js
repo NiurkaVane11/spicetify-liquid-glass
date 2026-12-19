@@ -117,11 +117,6 @@
       '<button data-f="popular">Popular</button>' +
       '<button data-f="deep">Deep cuts</button>' +
     '</div>' +
-    '<div id="lg-cf-key">' +
-      '<p>Para ver canciones similares pega tu API key de Last.fm.<br>Se guarda solo en esta PC.</p>' +
-      '<a href="https://www.last.fm/api/account/create" target="_blank">Crear API key gratis</a>' +
-      '<div><input id="lg-cf-key-input" type="password" placeholder="API key de Last.fm" spellcheck="false"><button id="lg-cf-key-save">Guardar</button></div>' +
-    '</div>' +
     '<div id="lg-cf-stage"></div>' +
     '<div id="lg-cf-empty"></div>' +
     '<div id="lg-cf-player">' +
@@ -210,21 +205,24 @@
     return items;
   }
 
-  // ---------- Similares (Last.fm + Spotify) ----------
-  const KEY_STORE = "lg:lastfm-key";
-  const getKey = () => { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } };
-  const keyBox = cf.querySelector("#lg-cf-key");
+  // ---------- Similares (Deezer + Spotify, sin API key) ----------
   const filtersBox = cf.querySelector("#lg-cf-filters");
   state.filter = "mix";
   state.similarRaw = { uri: "", list: [] };
   let knownArtists = null;
 
-  async function lastfm(params) {
-    const qs = new URLSearchParams(Object.assign({ api_key: getKey(), format: "json", autocorrect: "1" }, params));
-    const r = await fetch("https://ws.audioscrobbler.com/2.0/?" + qs.toString());
-    const j = await r.json();
-    if (j.error) throw new Error(j.message || "Last.fm error " + j.error);
-    return j;
+  // Deezer por JSONP (Spotify bloquea la conexion directa)
+  function deezer(path) {
+    return new Promise((resolve, reject) => {
+      const cb = "lgdz" + Math.random().toString(36).slice(2);
+      const s = document.createElement("script");
+      const done = () => { try { delete window[cb]; } catch (e) {} s.remove(); };
+      const timer = setTimeout(() => { done(); reject(new Error("Deezer timeout")); }, 10000);
+      window[cb] = (j) => { clearTimeout(timer); done(); j && j.error ? reject(new Error(j.error.message || "Deezer error")) : resolve(j); };
+      s.src = "https://api.deezer.com/" + path + (path.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
+      s.onerror = () => { clearTimeout(timer); done(); reject(new Error("Deezer blocked")); };
+      document.head.appendChild(s);
+    });
   }
 
   async function getKnownArtists() {
@@ -284,23 +282,28 @@
     const cm = meta(currentItem());
     if (!cm.uri || !cm.title) return [];
     if (state.similarRaw.uri === cm.uri && state.similarRaw.list.length) return state.similarRaw.list;
+    // 1) Encontrar al artista en Deezer
+    const mainArtist = String(cm.artist || "").split(/,| feat\.| & /i)[0].trim();
+    const sr = await deezer("search/artist?limit=5&q=" + encodeURIComponent(mainArtist));
+    const norm = (v) => String(v || "").toLowerCase();
+    const art = ((sr && sr.data) || []).find((a) => norm(a.name) === norm(mainArtist)) || (sr && sr.data && sr.data[0]);
+    if (!art) return [];
+    // 2) Radio del artista (mezcla canciones parecidas) + canciones top de artistas relacionados
+    const toCand = (t) => ({ name: t.title_short || t.title, artist: t.artist && t.artist.name, playcount: +t.rank || 0 });
     let cands = [];
     try {
-      const j = await lastfm({ method: "track.getsimilar", track: cm.title, artist: cm.artist, limit: "40" });
-      cands = ((j.similartracks && j.similartracks.track) || []).map((t) => ({
-        name: t.name, artist: t.artist && t.artist.name, playcount: +t.playcount || 0, match: +t.match || 0
-      }));
-    } catch (e) { if (/api key/i.test(e.message)) throw e; }
-    if (cands.length < 8) {
-      // Plan B: artistas parecidos y sus canciones top
-      const j = await lastfm({ method: "artist.getsimilar", artist: cm.artist, limit: "12" });
-      const arts = ((j.similarartists && j.similarartists.artist) || []).map((a) => ({ name: a.name, match: +a.match || 0 }));
-      const tops = await mapLimit(arts, 4, async (a) => {
-        const t = await lastfm({ method: "artist.gettoptracks", artist: a.name, limit: "3" });
-        return ((t.toptracks && t.toptracks.track) || []).map((x) => ({ name: x.name, artist: a.name, playcount: +x.playcount || 0, match: a.match }));
-      });
-      cands = cands.concat(...tops.filter(Boolean));
-    }
+      const radio = await deezer("artist/" + art.id + "/radio?limit=25");
+      cands = ((radio && radio.data) || []).map(toCand);
+    } catch (e) {}
+    const rel = await deezer("artist/" + art.id + "/related?limit=10");
+    const tops = await mapLimit(((rel && rel.data) || []), 4, async (a) => {
+      const t = await deezer("artist/" + a.id + "/top?limit=3");
+      return ((t && t.data) || []).map(toCand);
+    });
+    cands = cands.concat(...tops.filter(Boolean));
+    // mezclar: intercalar radio y relacionados para variar
+    cands.sort(() => Math.random() - 0.5);
+    cands = cands.filter((c) => norm(c.name) !== norm(cm.title));
     const seen = new Set();
     cands = cands.filter((c) => {
       const k = (c.name + "|" + c.artist).toLowerCase();
@@ -328,24 +331,13 @@
   }
 
   async function loadSimilar() {
-    if (!getKey()) { keyBox.style.display = "flex"; return []; }
-    keyBox.style.display = "none";
     try {
       return await applyFilter(await loadSimilarRaw());
     } catch (e) {
-      if (/api key/i.test(e.message)) { try { localStorage.removeItem(KEY_STORE); } catch (x) {} keyBox.style.display = "flex"; state.simMsg = "Esa API key no funcion\u00f3, revisa que est\u00e9 bien copiada"; }
-      else state.simMsg = "No pude conectar con Last.fm, intenta de nuevo";
+      state.simMsg = "No pude conectar con Deezer, intenta de nuevo";
       return [];
     }
   }
-
-  cf.querySelector("#lg-cf-key-save").onclick = () => {
-    const v = cf.querySelector("#lg-cf-key-input").value.trim();
-    if (!v) return;
-    try { localStorage.setItem(KEY_STORE, v); } catch (e) {}
-    cf.querySelector("#lg-cf-key-input").value = "";
-    load("similar");
-  };
   filtersBox.querySelectorAll("button").forEach((b) => (b.onclick = () => {
     state.filter = b.dataset.f;
     filtersBox.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
@@ -356,7 +348,6 @@
     state.mode = mode;
     cf.querySelectorAll("#lg-cf-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
     filtersBox.style.display = mode === "similar" ? "flex" : "none";
-    if (mode !== "similar") keyBox.style.display = "none";
     if (mode === "similar") {
       empty.textContent = "Buscando canciones parecidas...";
       empty.style.display = "block";
@@ -369,7 +360,7 @@
       render();
       if (!items.length) {
         empty.textContent = state.simMsg || "No encontr\u00e9 canciones para este filtro, prueba otro";
-        empty.style.display = keyBox.style.display === "flex" && !state.simMsg ? "none" : "block";
+        empty.style.display = "block";
       }
       return;
     }
@@ -495,7 +486,6 @@
     if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); toggle(); return; }
     if (!isOpen()) return;
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
-      if (e.key === "Enter" && e.target.id === "lg-cf-key-input") cf.querySelector("#lg-cf-key-save").click();
       return;
     }
     if (e.key === "Escape") close();
